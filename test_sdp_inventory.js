@@ -1,0 +1,11 @@
+const assert = require("node:assert/strict");
+const {inspect} = require("./sdp_inventory.js");
+const {analyze} = require("./signaling_report.js");
+const data = require("./examples/scenario.json");
+const snapshot = JSON.stringify(data);
+const result = inspect(data);
+assert.equal(result.media[0].kind,"audio"); assert.equal(result.media[0].candidates,1); assert.ok(!JSON.stringify(result).includes("192.0.2.2"));
+assert.deepEqual(analyze(data).engineeringAnalysis, result);
+assert.equal(JSON.stringify(data), snapshot);
+assert.doesNotThrow(() => JSON.stringify(result));
+console.log("Engineering analysis verified");

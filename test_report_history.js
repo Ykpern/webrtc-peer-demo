@@ -1,0 +1,16 @@
+const assert=require("node:assert/strict");
+const {ReportHistory,compare}=require("./report_history.js");
+const history=new ReportHistory(2);
+const first={report:{amount:5}, removed:true};
+history.record(first);first.report.amount=99;
+history.record({report:{amount:7}, added:1});
+const changes=history.latestChanges();
+assert.equal(changes.find(x=>x.path==="/report/amount").delta,2);
+assert.equal(changes.find(x=>x.path==="/removed").kind,"removed");
+assert.equal(changes.find(x=>x.path==="/added").kind,"added");
+history.record({report:{amount:8}});
+assert.equal(history.entries.length,2);
+assert.equal(history.latestChanges().find(x=>x.path==="/report/amount").delta,1);
+assert.equal(compare({"a/b":1},{"a/b":2})[0].path,"/a~1b");
+history.clear();assert.equal(history.latestChanges().length,0);
+console.log("Report history checks passed");

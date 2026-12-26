@@ -26,13 +26,13 @@ Open http://127.0.0.1:8000 in a modern browser. The app does not require npm dep
 |---|---|
 | index.html | Application layout |
 | style.css | Responsive styling |
-| app.js | Core logic and interface handlers |
-| test_app.js | Automated model tests |
+| peer_connection.js | Core logic and interface handlers |
+| test_peer_connection.js | Automated model tests |
 
 ## Testing
 
 ```sh
-node test_app.js
+node test_peer_connection.js
 ```
 
 The test suite validates the core domain logic independently of the browser. Browser interaction requires manual smoke testing.
@@ -49,9 +49,28 @@ The additional report panel reads the application's current local state, process
 
 Run both test suites:
 
-    node test_app.js
-    node test_advanced.js
+    node test_peer_connection.js
+    node test_signaling_report.js
 
-The advanced logic lives in advanced.js, the reproducible input in examples/scenario.json, and the independent verification in test_advanced.js.
+The advanced logic lives in signaling_report.js, the reproducible input in examples/scenario.json, and the independent verification in test_signaling_report.js.
 
 The browser-side reporting events can additionally be verified with node test_ui.js. This test exercises the report generation and export controls through a minimal DOM adapter; real browser/device compatibility still requires manual testing.
+
+## Domain-specific architecture
+
+**Privacy-preserving SDP media and codec inventory.** The independent `sdp_inventory.js` analysis runs on the browser's current state and on the sample fixture, with results included under `engineeringAnalysis` in the reporting panel. No external services or dependencies are needed.
+
+| Module | Responsibility |
+|---|---|
+| `peer_connection.js` | Domain model and interactive application |
+| `signaling_report.js` | JSON reporting and export orchestration |
+| `sdp_inventory.js` | Privacy-preserving SDP media and codec inventory |
+| `test_peer_connection.js`, `test_signaling_report.js` | Core and report checks |
+| `test_sdp_inventory.js` | Domain behavior, integration and input immutability |
+| `test_ui.js` | Browser report-controller verification |
+
+Run the new analysis suite with `node test_sdp_inventory.js`. The report panel exercises the same function directly in the browser.
+
+## Local preview and report comparisons
+
+Run `node preview_server.js 8000` and open http://127.0.0.1:8000. The loopback preview server serves an explicit asset allowlist and a health endpoint; it does not expose the repository directory. Report generation also maintains an in-memory, bounded history in `report_history.js`. Generate two reports to inspect added, removed and changed fields, including numerical deltas. The history is discarded on reload. `test_preview_server.js` exercises real HTTP requests and `test_report_history.js` verifies snapshot and diff behavior.

@@ -10,6 +10,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node test_app.js
-      - run: node test_advanced.js
+      - run: node test_peer_connection.js
+      - run: node test_signaling_report.js
       - run: node test_ui.js
+      - run: node test_sdp_inventory.js
+      - run: node test_preview_server.js
+      - run: node test_report_history.js
