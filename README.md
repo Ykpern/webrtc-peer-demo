@@ -1,12 +1,52 @@
 # WebRTC Peer Demo
 
-[![Tests](https://github.com/Ykpern/webrtc-peer-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/webrtc-peer-demo/actions/workflows/tests.yml)
-
 WebRTC signalling can be difficult to inspect because session descriptions contain technical fields. This manual signalling demo offers a local interface and a limited inventory of media and candidate information.
 
-## How it works
+[![Tests](https://github.com/Ykpern/webrtc-peer-demo/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/webrtc-peer-demo/actions/workflows/tests.yml)
+
+## Run the application
+
+**Runtime:** Node.js 22 and a modern browser; no npm installation required.
+
+```sh
+git clone https://github.com/Ykpern/webrtc-peer-demo.git
+cd webrtc-peer-demo
+node preview_server.js 8000
+```
+
+Open <http://127.0.0.1:8000>, use the application controls and select **Generate report** in the reporting panel. For a direct terminal run of the sample:
+
+```sh
+node -e "const {analyze}=require('./signaling_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
+```
+
+## Inspect a supplied signaling offer
+
+The fixture includes an audio media declaration and one host candidate. The report identifies it as an offer and counts a candidate; the media inventory summarizes payload and transport without raw candidate addresses.
+
+- Signalling description type: `"offer"` (`type`)
+- Candidate counts grouped by type: `{"host": 1}` (`candidateTypes`)
+- Media and codec inventory: `[{"kind": "audio", "transport": "UDP/TLS/RTP/SAVPF", "payloads": ["111"], "candidates": 1, "codecs": []}]` (`engineeringAnalysis.media`)
+
+Input from [`examples/scenario.json`](examples/scenario.json):
+
+```json
+{
+  "signal": "{\"type\":\"offer\",\"sdp\":\"v=0\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\na=ice-ufrag:demo\\na=candidate:1 1 UDP 1 192.0.2.2 9 typ host\"}"
+}
+```
+
+`signal` contains a JSON description with type and SDP text; the committed fixture uses documentation/example values.
+
+## Try it yourself
+
+Use the shipped sample to generate a diagnostic report, then compare another locally generated test description.
+
+## Signaling inventory is not media transfer
 
 The peer UI creates and accepts signalling descriptions using the browser API. The report parses sample SDP lines into media and candidate types. The independent inventory groups media sections, counts candidate lines and reads supported codec descriptors without including raw candidate addresses in that inventory.
+
+The offer/answer interface uses browser peer mechanisms, while the parser operates on supplied descriptions. Reading SDP does not mean ICE connectivity, negotiation or media streaming has succeeded.
 
 ### SDP media inventory
 
@@ -33,92 +73,23 @@ flowchart TD
     K -->|No| L["Return media and codec inventory"]
 ```
 
-## Getting started
+## Implementation entry points
 
-**Requirements:** Node.js 22 and a modern browser. The repository has no third-party package installation step.
+- [`peer_connection.js`](peer_connection.js) — Parse signalling description. Code: `parseSignal`, `initialize`, `status`, `peer`.
+- [`signaling_report.js`](signaling_report.js) — Signalling diagnostics report (scenario orchestration). Code: `baseAnalyze`, `analyze`, `readData`.
+- [`sdp_inventory.js`](sdp_inventory.js) — Inventory media and codecs. Code: `inspect`.
 
-```sh
-git clone https://github.com/Ykpern/webrtc-peer-demo.git
-cd webrtc-peer-demo
-```
+## Report snapshots
 
-Start the local preview server:
+Generate another report after editing a scenario. [`report_history.js`](report_history.js) compares changed, added and removed fields, including numeric deltas. Ten in-memory snapshots maximum; reload clears them. [`preview_server.js`](preview_server.js) serves [`index.html`](index.html), [`style.css`](style.css) and `GET /api/health`.
 
-```sh
-node preview_server.js 8000
-```
+## What this prototype does not provide
 
-Visit <http://127.0.0.1:8000>. Use the application controls or sample data as appropriate, select **Generate report** in the reporting panel and export the report as JSON. Generate a second report to inspect field-level changes.
+Real peer connectivity depends on browser, network, permissions and signalling exchange. The sample tests do not demonstrate a live peer-to-peer call.
 
-The reporting function can also run directly against the fixture without a browser:
+## Automated checks
 
-```sh
-node -e "const {analyze}=require('./signaling_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
-```
-
-## Input and sample results
-
-`signal` contains a JSON description with type and SDP text; the committed fixture uses documentation/example values.
-
-| Field | Shape in the fixture |
-| --- | --- |
-| `signal` | string |
-
-The shipped input in `examples/scenario.json` is reproduced below.
-
-```json
-{
-  "signal": "{\"type\":\"offer\",\"sdp\":\"v=0\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\na=ice-ufrag:demo\\na=candidate:1 1 UDP 1 192.0.2.2 9 typ host\"}"
-}
-```
-
-### What to look for in the report
-
-The values below come from an actual local run of the shipped fixture. Arrays and long objects are summarized where necessary; the full command output contains every field. Timings, random IDs or platform-dependent measurements can vary.
-
-| Result field | Meaning | Sample result |
-| --- | --- | --- |
-| `type` | Signalling description type | `"offer"` |
-| `candidateTypes` | Candidate counts grouped by type | `{"host": 1}` |
-| `engineeringAnalysis.media` | Media and codec inventory | `[{"kind": "audio", "transport": "UDP/TLS/RTP/SAVPF", "payloads": ["111"], "candidates": 1, "codecs": []}]` |
-
-The `engineeringAnalysis` section comes from `sdp_inventory.js`. It uses the assumptions described in the implementation notes above.
-
-### Experiment
-
-Use the shipped sample to generate a diagnostic report, then compare another locally generated test description.
-
-## Repository map
-
-| File or directory | Responsibility |
-| --- | --- |
-| [`peer_connection.js`](peer_connection.js) | Parse signalling description. |
-| [`signaling_report.js`](signaling_report.js) | Parse the current scenario and assemble the primary and independent reports. |
-| [`sdp_inventory.js`](sdp_inventory.js) | Inventory media and codecs. |
-| [`examples/scenario.json`](examples/scenario.json) | Reproducible input used by the report and tests. |
-| `index.html` / `style.css` | Browser interface and responsive styling. |
-| `report_history.js` | Bounded in-memory report snapshots and field-level diff. |
-| `preview_server.js` | Loopback preview with a static asset allowlist and health endpoint. |
-| `test_*` | Standalone core tests plus scenario, analysis and integration verification. |
-| `.github/workflows/tests.yml` | CI commands for the repository. |
-
-## Preview and report history
-
-The preview server binds to loopback and serves a fixed set of application files. `GET /api/health` provides a simple local health response. The application runs in the browser, where the reporter keeps a bounded history of up to ten snapshots in memory and computes added, removed or changed fields (including numeric deltas). The history is discarded on page reload.
-
-## Tests
-
-The scenario and `sdp_inventory.js` tests check sample-specific behavior, the merged report and preservation of the input. The report-controller test uses a minimal DOM adapter, while the preview-server test makes real loopback HTTP requests. Report-history tests verify snapshots and field differences.
-
-A regression check from [`test_sdp_inventory.js`](test_sdp_inventory.js) pins the following sample expectations (excerpt):
-
-```javascript
-assert.equal(result.media[0].kind,"audio");
-assert.equal(result.media[0].candidates,1);
-assert.ok(!JSON.stringify(result).includes("192.0.2.2"));
-```
-
-Run the same standalone test scripts configured in GitHub Actions:
+Commands in [GitHub Actions](.github/workflows/tests.yml):
 
 ```sh
 node test_peer_connection.js
@@ -129,6 +100,10 @@ node test_preview_server.js
 node test_report_history.js
 ```
 
-## Scope and trade-offs
+[`test_sdp_inventory.js`](test_sdp_inventory.js) checks the sample invariants, including:
 
-Real peer connectivity depends on browser, network, permissions and signalling exchange. The sample tests do not demonstrate a live peer-to-peer call.
+```javascript
+assert.equal(result.media[0].kind,"audio");
+assert.equal(result.media[0].candidates,1);
+assert.ok(!JSON.stringify(result).includes("192.0.2.2"));
+```
