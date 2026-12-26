@@ -1,0 +1,1 @@
+const a=require('node:assert/strict');const {parseSignal}=require('./app');a.deepEqual(parseSignal('{"type":"offer","sdp":"demo"}','offer'),{type:'offer',sdp:'demo'});a.throws(()=>parseSignal('{"type":"answer","sdp":"demo"}','offer'));console.log('Signaling tests passed');
