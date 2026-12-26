@@ -8,20 +8,30 @@ WebRTC signalling can be difficult to inspect because session descriptions conta
 
 The peer UI creates and accepts signalling descriptions using the browser API. The report parses sample SDP lines into media and candidate types. The independent inventory groups media sections, counts candidate lines and reads supported codec descriptors without including raw candidate addresses in that inventory.
 
+### SDP media inventory
+
+This chart covers the local signalling diagnostic parser. It counts candidate lines and supported codec fields but does not publish candidate addresses or establish a real peer connection.
+
 ```mermaid
 flowchart TD
-    A["Offer or answer SDP text"]
-    B["Parse signalling description"]
-    C["Inventory media and codecs"]
-    D["Signalling diagnostics report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["Inspect or export JSON"]
+    A["Offer or answer JSON description"] --> B{"Valid type and SDP string?"}
+    B -->|No| X["Reject malformed description"]
+    B -->|Yes| C["Read next SDP line"]
+    C --> D{"Line starts a media section?"}
+    D -->|Yes| E["Create media inventory entry"]
+    D -->|No| F{"Current media section present?"}
+    F -->|No| I["Skip unrelated line"]
+    F -->|Yes| G{"Candidate or codec descriptor?"}
+    G -->|Candidate| H["Increment candidate count only"]
+    G -->|Codec| J["Extract payload, codec name and clock when recognized"]
+    G -->|Other| I
+    E --> K{"Lines remain?"}
+    H --> K
+    J --> K
+    I --> K
+    K -->|Yes| C
+    K -->|No| L["Return media and codec inventory"]
 ```
-
-The two branches use the same input. `sdp_inventory.js` contributes its own findings to the report assembled by `signaling_report.js`, so the results can be inspected side by side.
 
 ## Getting started
 
