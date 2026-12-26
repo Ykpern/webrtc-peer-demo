@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict");
+const {analyze}=require("./advanced.js");
+const fixture=require("./examples/scenario.json");
+const result=analyze(fixture);
+assert.equal(result.media[0].kind,"audio");
+assert.equal(result.candidateTypes.host,1);
+assert.ok(!JSON.stringify(result).includes("192.0.2.2"));
+assert.doesNotThrow(()=>JSON.stringify(result));
+assert.deepEqual(analyze(fixture),result);
+console.log("Advanced workflow tests passed");

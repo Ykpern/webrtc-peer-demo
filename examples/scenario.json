@@ -1,0 +1,3 @@
+{
+  "signal": "{\"type\":\"offer\",\"sdp\":\"v=0\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\na=ice-ufrag:demo\\na=candidate:1 1 UDP 1 192.0.2.2 9 typ host\"}"
+}
